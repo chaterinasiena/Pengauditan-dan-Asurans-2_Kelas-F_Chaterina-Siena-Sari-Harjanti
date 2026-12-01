@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Hidup 3D: Audit Siklus Penjualan PT SMT (Arens Bab 14)</title>
+  <style>
+    :root {
+      --paper-bg: #fdfbf7;
+      --paper-line: #f4ede2;
+      --paper-shadow: rgba(0, 0, 0, 0.15);
+      --ink-primary: #1e293b;
+      --ink-muted: #64748b;
+      --accent-cyan: #0891b2;
+      --accent-magenta: #db2777;
+      --accent-amber: #d97706;
+      --accent-green: #059669;
+      --accent-red: #dc2626;
+      --cover-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #090d16;
+      color: var(--ink-primary);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Top Control Header */
+    .top-bar {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      color: #94a3b8;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    .btn-tool {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.8rem;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-tool:hover {
+      background: #0891b2;
+      border-color: #22d3ee;
+      color: #fff;
+    }
+
+    /* 3D Book Stage Container */
+    .stage {
+      perspective: 1800px;
+      width: 100%;
+      max-width: 1100px;
+      height: 650px;
+      position: relative;
+    }
+
+    /* The Physical 3D Book */
+    .book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* Facing Pages Layout */
+    .spread {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--paper-bg);
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7), inset 0 0 100px rgba(0,0,0,0.03);
+      border: 1px solid #e2e8f0;
+      position: absolute;
+      top: 0; left: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: rotateY(-10deg);
+      transition: all 0.6s ease;
+      overflow: hidden;
+    }
+
+    .spread.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+
+    /* Spine Fold Shadow Effect */
+    .spread::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 30px;
+      transform: translateX(-50%);
+      background: linear-gradient(to right, rgba(0,0,0,0.12), rgba(0,0,0,0) 50%, rgba(0,0,0,0.12));
+      pointer-events: none;
+    }
+
+    /* Individual Page Side */
+    .page {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .page-left {
+      border-right: 1px solid var(--paper-line);
+      background: linear-gradient(to right, #fcfaf5, #f8f3e8);
+    }
+
+    .page-right {
+      background: linear-gradient(to left, #fcfaf5, #f8f3e8);
+    }
+
+    /* Page Content Styling */
+    .chapter-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .page-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .theory-text {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #334155;
+      margin-bottom: 14px;
+    }
+
+    /* Sticky Note Annotation */
+    .sticky-note {
+      background: #fef08a;
+      color: #713f12;
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.08);
+      transform: rotate(-1.5deg);
+      margin: 14px 0;
+      border-left: 4px solid #ca8a04;
+    }
+
+    /* Lift-the-Flap (Predict then Reveal) */
+    .flap-box {
+      margin-top: 14px;
+      background: #e2e8f0;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .flap-content {
+      padding: 14px;
+      background: #f1f5f9;
+      font-size: 0.85rem;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    .flap-cover {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, #0891b2, #0e7490);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-origin: top;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .flap-box.open .flap-cover {
+      transform: rotateX(-110deg);
+    }
+
+    /* Pop-Up 3D Model Area */
+    .popup-viewport {
+      width: 100%;
+      height: 320px;
+      background: #1e293b;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    /* SVG 3D Model Styling */
+    .popup-svg {
+      width: 90%;
+      height: 90%;
+      filter: drop-shadow(0 15px 10px rgba(0,0,0,0.4));
+    }
+
+    /* Controls Panel in Right Page */
+    .lab-controls {
+      background: #fff;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      margin-top: 12px;
+    }
+
+    .control-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .slider {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    /* Quiz Container (Chapter 5) */
+    .quiz-card {
+      background: #fff;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .quiz-option {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-top: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .quiz-option:hover {
+      background: #e0f2fe;
+      border-color: var(--accent-cyan);
+    }
+
+    .quiz-option.correct {
+      background: #dcfce7;
+      border-color: var(--accent-green);
+      color: #15803d;
+      font-weight: bold;
+    }
+
+    .quiz-option.wrong {
+      background: #fee2e2;
+      border-color: var(--accent-red);
+      color: #b91c1c;
+    }
+
+    /* Book Navigation Footer */
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .page-number {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .btn-nav {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-nav:hover { background: #0891b2; }
+    .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Teacher Mode Fullscreen */
+    .stage.teacher-mode {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100vw; height: 100vh;
+      max-width: 100vw;
+      z-index: 9999;
+      background: #020617;
+      padding: 20px;
+    }
+
+    .stage.teacher-mode .page-left { display: none; }
+    .stage.teacher-mode .spread { grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <div class="top-bar">
+    <span>KAP TARMIZI ACHMAD — LIVING BOOK AUDIT II</span>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-tool" onclick="toggleAudio()"><span id="audioIcon">🔊</span> Efek Suara: ON</button>
+      <button class="btn-tool" onclick="toggleTeacherMode()">📺 Mode Pengajar (Smartboard)</button>
+    </div>
+  </div>
+
+  <!-- 3D Book Stage -->
+  <div class="stage" id="bookStage">
+    <div class="book">
+
+      <!-- ================= CHAPTER 1 ================= -->
+      <div class="spread active" id="chap1">
+        <!-- Left Page: Theory -->
+        <div class="page page-left">
+          <div>
+            <div class="chapter-tag">BAB 1: FENOMENA AUDIT</div>
+            <h2 class="page-title">Misteri Selisih Rp 2,8 Miliar PT SMT</h2>
+            <p class="theory-text">
+              Laporan Keuangan *Unaudited* PT SMT mencatat Pendapatan Penjualan sebesar <bdi dir="ltr">Rp 25.400.000.000</bdi>. Namun, hasil prosedur pengujian substantif menemukan indikasi kecurangan pengakuan pendapatan (*revenue recognition fraud*) dan kesalahan pisah batas (*cutoff*).
+            </p>
+            <div class="sticky-note">
+              📌 <b>Teka-Teki Audit:</b> Apakah pencatatan Faktur Penjualan tanpa bukti pengiriman fisik (*Bill of Lading*) sah diakui sebagai pendapatan tahun berjalan?
+            </div>
+            <!-- Lift-the-Flap Prediction -->
+            <div class="flap-box" onclick="toggleFlap(this)">
+              <div class="flap-cover">❓ KLIK UNTUK MEMBUKA PREDIKSI HUKUM AUDIT</div>
+              <div class="flap-content">
+                <b>Jawaban Standar (Arens Bab 14 & PSAK 72 / ASC 606):</b><br>
+                <b>TIDAK SAH!</b> Pendapatan hanya boleh diakui ketika kewajiban pelaksanaan dipenuhi melalui peralihan pengendalian barang (dibuktikan dengan *Bill of Lading* yang sah). Faktur tanpa *Bill of Lading* dipastikan sebagai <b>Penjualan Fiktif (*Sham Sales*)</b>.
+              </div>
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 1</span>
+            <button class="btn-nav" onclick="changeSpread(1)">Berikutnya ➔</button>
+          </div>
+        </div>
+
+        <!-- Right Page: Interactive Lab -->
+        <div class="page page-right">
+          <div>
+            <div class="chapter-tag">LABORATORIUM DETEKSI POP-UP</div>
+            <h3 style="margin-bottom:10px; font-size:1.1rem;">Visualisasi Pengakuan Pendapatan</h3>
+            <div class="popup-viewport">
+              <svg class="popup-svg" viewBox="0 0 400 240">
+                <!-- Base Structure -->
+                <rect x="50" y="160" width="300" height="50" fill="#334155" rx="6"/>
+                <!-- Invoice Doc -->
+                <g id="popInv" transform="translate(80, 80)">
+                  <rect x="0" y="0" width="70" height="90" fill="#38bdf8" rx="4"/>
+                  <text x="35" y="45" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">FAKTUR</text>
+                  <text x="35" y="60" fill="#e0f2fe" font-size="7" text-anchor="middle">INV-9013</text>
+                </g>
+                <!-- Shipping Doc (Bill of Lading) -->
+                <g id="popBL" transform="translate(250, 80)">
+                  <rect x="0" y="0" width="70" height="90" fill="#34d399" rx="4"/>
+                  <text x="35" y="45" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">SURAT JALAN</text>
+                  <text x="35" y="60" fill="#ecfdf5" font-size="7" text-anchor="middle">B/L Status</text>
+                </g>
+                <!-- Connecting Match Laser -->
+                <line id="popMatchLine" x1="150" y1="125" x2="250" y2="125" stroke="#ef4444" stroke-width="4" stroke-dasharray="6"/>
+              </svg>
+            </div>
+            <div class="lab-controls">
+              <div class="control-label">
+                <span>SIMULASI KELENGKAPAN DOKUMEN B/L</span>
+                <span id="blStatusLbl" style="color:var(--accent-red);">TIDAK ADA B/L</span>
+              </div>
+              <input type="range" min="0" max="1" value="0" step="1" class="slider" oninput="updateLab1(this.value)">
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CHAPTER 2 ================= -->
+      <div class="spread" id="chap2">
+        <!-- Left Page -->
+        <div class="page page-left">
+          <div>
+            <div class="chapter-tag">BAB 2: METODOLOGI AUDIT</div>
+            <h2 class="page-title">Kompas Arah Pengujian: Vouching vs Tracing</h2>
+            <p class="theory-text">
+              Pemahaman mengenai arah pengujian (*direction of testing*) sangat krusial dalam Arens Bab 14 untuk membedakan dua risiko utama: *Overstatement* vs *Understatement*.
+            </p>
+
+            <!-- Lift-the-Flap Misconception -->
+            <div class="flap-box" onclick="toggleFlap(this)">
+              <div class="flap-cover">💡 FLAP MISKONSEPSI: APA BEDANYA VOUCHING & TRACING?</div>
+              <div class="flap-content">
+                • <b>Vouching (Keterjadian/Occurrence):</b> Menelusuri dari <i>Jurnal Penjualan ➔ Dokumen Sumber (B/L)</i>. Menguji apakah penjualan yang dicatat benar-benar terjadi.<br>
+                • <b>Tracing (Kelengkapan/Completeness):</b> Menelusuri dari <i>Dokumen Pengiriman (B/L) ➔ Jurnal Penjualan</i>. Menguji apakah ada pengiriman fisik yang belum ditagih (*unbilled shipments*).
+              </div>
+            </div>
+          </div>
+          <div class="nav-footer">
+            <button class="btn-nav" onclick="changeSpread(-1)">❮ Sebelumnya</button>
+            <span class="page-number">Hal. 3</span>
+            <button class="btn-nav" onclick="changeSpread(1)">Berikutnya ➔</button>
+          </div>
+        </div>
+
+        <!-- Right Page -->
+        <div class="page page-right">
+          <div>
+            <div class="chapter-tag">LABORATORIUM VECTOR DIRECTION</div>
+            <h3 style="margin-bottom:10px; font-size:1.1rem;">Simulator Arah Pengujian Transaksi</h3>
+            <div class="popup-viewport">
+              <svg class="popup-svg" viewBox="0 0 400 240">
+                <rect x="30" y="90" width="120" height="60" fill="#0284c7" rx="6"/>
+                <text x="90" y="125" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">JURNAL PENJUALAN</text>
+
+                <rect x="250" y="90" width="120" height="60" fill="#0d9488" rx="6"/>
+                <text x="310" y="125" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">SURAT JALAN (B/L)</text>
+
+                <!-- Dynamic Vector Arrow -->
+                <path id="dirArrow" d="M 160,120 L 240,120" stroke="#06b6d4" stroke-width="6" marker-end="url(#arrowhead)"/>
+              </svg>
+            </div>
+            <div class="lab-controls">
+              <div class="control-label">
+                <span>PILIH ARAH UJI AUDIT</span>
+                <span id="dirLbl" style="color:var(--accent-cyan);">VOUCHING (OCCURRENCE)</span>
+              </div>
+              <input type="range" min="0" max="1" value="0" class="slider" oninput="updateLab2(this.value)">
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 4</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CHAPTER 3 ================= -->
+      <div class="spread" id="chap3">
+        <!-- Left Page -->
+        <div class="page page-left">
+          <div>
+            <div class="chapter-tag">BAB 3: PENGUJIAN AKURASI & CUTOFF</div>
+            <h2 class="page-title">Three-Way Match & Vernier Cutoff</h2>
+            <p class="theory-text">
+              Pengujian akurasi penagihan mensyaratkan <b>Three-Way Match</b> antara *Customer Order*, *Bill of Lading*, dan *Sales Invoice*. Selain itu, pengujian pisah batas (*cutoff*) memastikan tanggal B/L sesuai dengan periode pencatatan.
+            </p>
+            <div class="sticky-note">
+              📅 <b>Aturan Cutoff:</b> B/L tanggal 31 Des 2023 ➔ Diakui 2023. B/L tanggal 3 Jan 2024 ➔ Wajib dikeluarkan dari pendapatan 2023!
+            </div>
+          </div>
+          <div class="nav-footer">
+            <button class="btn-nav" onclick="changeSpread(-1)">❮ Sebelumnya</button>
+            <span class="page-number">Hal. 5</span>
+            <button class="btn-nav" onclick="changeSpread(1)">Berikutnya ➔</button>
+          </div>
+        </div>
+
+        <!-- Right Page -->
+        <div class="page page-right">
+          <div>
+            <div class="chapter-tag">LABORATORIUM CUTOFF DISCREPANCY</div>
+            <h3 style="margin-bottom:10px; font-size:1.1rem;">Uji Pisah Batas B/L PT Gamma Niaga</h3>
+            <div class="popup-viewport">
+              <svg class="popup-svg" viewBox="0 0 400 240">
+                <circle cx="200" cy="120" r="70" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
+                <line id="gaugeNeedle" x1="200" y1="120" x2="200" y2="60" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+                <text x="200" y="160" fill="#fde047" font-size="10" font-weight="bold" text-anchor="middle" id="gaugeText">TANGGAL B/L: 31 DES 2023</text>
+              </svg>
+            </div>
+            <div class="lab-controls">
+              <div class="control-label">
+                <span>GESER TANGGAL PENGIRIMAN FISIK (B/L)</span>
+                <span id="cutoffStatus" style="color:var(--accent-green);">VALID (TAHUN 2023)</span>
+              </div>
+              <input type="range" min="0" max="1" value="0" class="slider" oninput="updateLab3(this.value)">
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 6</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CHAPTER 4 ================= -->
+      <div class="spread" id="chap4">
+        <!-- Left Page -->
+        <div class="page page-left">
+          <div>
+            <div class="chapter-tag">BAB 4: REKONSILIASI KEUANGAN</div>
+            <h2 class="page-title">Dampak Koreksi AJE PT SMT</h2>
+            <p class="theory-text">
+              Berdasarkan hasil temuan audit substantif, auditor mengajukan Jurnal Penyesuaian (*Adjusting Journal Entries - AJE*) untuk mengoreksi kesalahan penyajian material sebesar <bdi dir="ltr">Rp 2.800.000.000</bdi>.
+            </p>
+            <div class="sticky-note">
+              📊 <b>Ringkasan AJE Utama:</b><br>
+              1. AJE-01a (Sham Sales): -Rp 1.100 M<br>
+              2. AJE-01b (Cutoff B/L 2024): -Rp 950 M<br>
+              3. AJE-01c (FOB Destination): -Rp 750 M
+            </div>
+          </div>
+          <div class="nav-footer">
+            <button class="btn-nav" onclick="changeSpread(-1)">❮ Sebelumnya</button>
+            <span class="page-number">Hal. 7</span>
+            <button class="btn-nav" onclick="changeSpread(1)">Berikutnya ➔</button>
+          </div>
+        </div>
+
+        <!-- Right Page -->
+        <div class="page page-right">
+          <div>
+            <div class="chapter-tag">SIMULATOR REKONSILIASI DOKUMEN</div>
+            <h3 style="margin-bottom:10px; font-size:1.1rem;">Neraca Laba Rugi Audited PT SMT</h3>
+            <div class="lab-controls" style="background:#0f172a; color:#fff; font-family:monospace;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <span>Penjualan Unaudited:</span>
+                <span>Rp 25.400 M</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:var(--accent-red);">
+                <span>Total Koreksi AJE:</span>
+                <span id="ajeMetric">-Rp 0 M</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; border-top:1px dashed #334155; padding-top:8px; color:var(--accent-cyan); font-weight:bold;">
+                <span>Penjualan Audited:</span>
+                <span id="auditedMetric">Rp 25.400 M</span>
+              </div>
+            </div>
+            <div class="lab-controls" style="margin-top:16px;">
+              <div class="control-label">
+                <span>POSTING ELIMINASI AJE KE LAPORAN KEUANGAN</span>
+              </div>
+              <input type="range" min="0" max="100" value="0" class="slider" oninput="updateLab4(this.value)">
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CHAPTER 5 ================= -->
+      <div class="spread" id="chap5">
+        <!-- Left Page -->
+        <div class="page page-left">
+          <div>
+            <div class="chapter-tag">BAB 5: TANTANGAN EVALUASI AUDIT</div>
+            <h2 class="page-title">Ujian Ketaatan & Kompetensi Audit</h2>
+            <p class="theory-text">
+              Uji pemahaman Anda mengenai prinsip-prinsip Arens Bab 14 dan Kasus PT SMT untuk mendapatkan Skor Bintang Audit!
+            </p>
+            <div style="text-align:center; margin-top:30px;">
+              <div style="font-size:3rem;" id="starRating">⭐⭐⭐</div>
+              <div style="font-size:1.2rem; font-weight:bold; margin-top:10px; color:var(--accent-cyan);" id="scoreLbl">SKOR: 0 / 2</div>
+            </div>
+          </div>
+          <div class="nav-footer">
+            <button class="btn-nav" onclick="changeSpread(-1)">❮ Sebelumnya</button>
+            <span class="page-number">Hal. 9</span>
+          </div>
+        </div>
+
+        <!-- Right Page -->
+        <div class="page page-right">
+          <div>
+            <div class="chapter-tag">KUIS INTERAKTIF AUDIT</div>
+
+            <!-- Quiz Q1 -->
+            <div class="quiz-card">
+              <p style="font-weight:bold; font-size:0.88rem;">1. Prosedur mana yang digunakan untuk menguji Keterjadian (*Occurrence*) penjualan fiktif?</p>
+              <div class="quiz-option" onclick="checkQuiz(1, false, this)">A. Tracing dari Bill of Lading ke Jurnal Penjualan</div>
+              <div class="quiz-option" onclick="checkQuiz(1, true, this)">B. Vouching dari Jurnal Penjualan ke Bill of Lading</div>
+            </div>
+
+            <!-- Quiz Q2 -->
+            <div class="quiz-card">
+              <p style="font-weight:bold; font-size:0.88rem;">2. Barang dikirim B/L tanggal 3 Jan 2024 tapi dicatat penjualan Des 2023. Tindakan auditor?</p>
+              <div class="quiz-option" onclick="checkQuiz(2, true, this)">A. Usulkan AJE eliminasi penjualan karena kesalahan Cutoff</div>
+              <div class="quiz-option" onclick="checkQuiz(2, false, this)">B. Biarkan karena selisih tanggal tidak material</div>
+            </div>
+          </div>
+          <div class="nav-footer">
+            <span class="page-number">Hal. 10</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentSpread = 0;
+    const totalSpreads = 5;
+    let audioEnabled = true;
+    let quizScore = 0;
+
+    // Web Audio API Paper Sound Synthesizer
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playPaperSound() {
+      if (!audioEnabled) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('audioIcon').innerText = audioEnabled ? '🔊' : '🔇';
+    }
+
+    function changeSpread(dir) {
+      const spreads = document.querySelectorAll('.spread');
+      spreads[currentSpread].classList.remove('active');
+      currentSpread = Math.max(0, Math.min(totalSpreads - 1, currentSpread + dir));
+      spreads[currentSpread].classList.add('active');
+      playPaperSound();
+    }
+
+    function toggleTeacherMode() {
+      document.getElementById('bookStage').classList.toggle('teacher-mode');
+    }
+
+    function toggleFlap(element) {
+      element.classList.toggle('open');
+      playPaperSound();
+    }
+
+    // Interactive Lab Handlers
+    function updateLab1(val) {
+      const popBL = document.getElementById('popBL');
+      const popMatchLine = document.getElementById('popMatchLine');
+      const blStatusLbl = document.getElementById('blStatusLbl');
+
+      if (val == 1) {
+        popBL.querySelector('rect').setAttribute('fill', '#10b981');
+        popMatchLine.setAttribute('stroke', '#10b981');
+        blStatusLbl.innerText = 'VALID (B/L TERSEDIA)';
+        blStatusLbl.style.color = 'var(--accent-green)';
+      } else {
+        popBL.querySelector('rect').setAttribute('fill', '#34d399');
+        popMatchLine.setAttribute('stroke', '#ef4444');
+        blStatusLbl.innerText = 'TIDAK ADA B/L (SHAM SALES)';
+        blStatusLbl.style.color = 'var(--accent-red)';
+      }
+    }
+
+    function updateLab2(val) {
+      const dirLbl = document.getElementById('dirLbl');
+      const dirArrow = document.getElementById('dirArrow');
+
+      if (val == 1) {
+        dirLbl.innerText = 'TRACING (COMPLETENESS)';
+        dirLbl.style.color = 'var(--accent-magenta)';
+        dirArrow.setAttribute('d', 'M 240,120 L 160,120');
+        dirArrow.setAttribute('stroke', '#ec4899');
+      } else {
+        dirLbl.innerText = 'VOUCHING (OCCURRENCE)';
+        dirLbl.style.color = 'var(--accent-cyan)';
+        dirArrow.setAttribute('d', 'M 160,120 L 240,120');
+        dirArrow.setAttribute('stroke', '#06b6d4');
+      }
+    }
+
+    function updateLab3(val) {
+      const needle = document.getElementById('gaugeNeedle');
+      const text = document.getElementById('gaugeText');
+      const status = document.getElementById('cutoffStatus');
+
+      if (val == 1) {
+        needle.setAttribute('x2', '250');
+        text.innerText = 'TANGGAL B/L: 03 JAN 2024';
+        status.innerText = 'KESALAHAN CUTOFF! (HARUS DIELIMINASI)';
+        status.style.color = 'var(--accent-red)';
+      } else {
+        needle.setAttribute('x2', '200');
+        text.innerText = 'TANGGAL B/L: 31 DES 2023';
+        status.innerText = 'VALID (TAHUN 2023)';
+        status.style.color = 'var(--accent-green)';
+      }
+    }
+
+    function updateLab4(pct) {
+      const aje = Math.round((pct / 100) * 2800);
+      const audited = 25400 - aje;
+
+      document.getElementById('ajeMetric').innerText = `-Rp ${aje.toLocaleString('id-ID')} M`;
+      document.getElementById('auditedMetric').innerText = `Rp ${audited.toLocaleString('id-ID')} M`;
+    }
+
+    function checkQuiz(qNum, isCorrect, btn) {
+      const options = btn.parentElement.querySelectorAll('.quiz-option');
+      options.forEach(opt => opt.onclick = null);
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+        quizScore++;
+      } else {
+        btn.classList.add('wrong');
+      }
+
+      document.getElementById('scoreLbl').innerText = `SKOR: ${quizScore} / 2`;
+    }
+  </script>
+</body>
+</html>
